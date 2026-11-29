@@ -1,8 +1,10 @@
+
 exports.handler = async (event) => {
   if (event.httpMethod !== "POST") {
     return {
       statusCode: 405,
-      body: "Method not allowed"
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ error: "Method not allowed" })
     };
   }
 
@@ -12,7 +14,8 @@ exports.handler = async (event) => {
     if (!text || !text.trim()) {
       return {
         statusCode: 400,
-        body: JSON.stringify({ error: "No textbook text provided." })
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ error: "Please upload a PDF with readable text." })
       };
     }
 
@@ -21,14 +24,18 @@ exports.handler = async (event) => {
     if (!apiKey) {
       return {
         statusCode: 500,
-        body: JSON.stringify({ error: "API key is not configured." })
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ error: "Gemini API key is missing in Netlify." })
       };
     }
+
+    // Limit text size to reduce processing time
+    const limitedText = text.slice(0, 40000);
 
     const prompt = `
 You are Study Genius AI, a helpful school study assistant.
 
-Create exam-focused study material using the textbook content provided below.
+Create exam-focused study material from the textbook content.
 
 Student class: ${classLevel || "Not specified"}
 Notes style: ${style || "Detailed"}
@@ -39,23 +46,22 @@ Follow this structure:
 2. Learning Objectives
 3. Explanation in Easy Language
 4. Important Key Points
-5. Detailed Explanation of Difficult Concepts
+5. Difficult Concepts Explained
 6. Important Definitions
 7. Exam-Focused Questions and Answers
 8. Practice Questions (easy, medium and hard)
 9. Quick Revision Summary
 
-Make the notes clear, organized, accurate and useful for exams.
-Use the supplied textbook content as the main source.
+Make the notes clear and useful for exams.
+Use the supplied textbook as your main source.
 Do not invent textbook facts.
 
 TEXTBOOK CONTENT:
-${text}
+${limitedText}
 `;
 
     const response = await fetch(
-  "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
-  
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
       {
         method: "POST",
         headers: {
@@ -70,7 +76,7 @@ ${text}
           ],
           generationConfig: {
             temperature: 0.4,
-            maxOutputTokens: 8192
+            maxOutputTokens: 4096
           }
         })
       }
@@ -81,8 +87,9 @@ ${text}
     if (!response.ok) {
       return {
         statusCode: response.status,
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          error: data.error?.message || "Gemini API request failed."
+          error: data.error?.message || "Gemini request failed."
         })
       };
     }
@@ -95,21 +102,23 @@ ${text}
     if (!notes) {
       return {
         statusCode: 500,
-        body: JSON.stringify({ error: "No notes were generated." })
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          error: "AI returned no notes. Please try again."
+        })
       };
     }
 
     return {
       statusCode: 200,
-      headers: {
-        "Content-Type": "application/json"
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ notes })
     };
 
   } catch (error) {
     return {
       statusCode: 500,
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         error: error.message || "Something went wrong."
       })
