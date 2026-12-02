@@ -333,6 +333,18 @@ footer{
 @media(max-width:700px){.dashboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.score-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){.dashboard-grid,.score-form{grid-template-columns:1fr}}
 
+
+.voice-panel{border-color:rgba(34,211,238,.48);background:linear-gradient(135deg,rgba(20,20,48,.96),rgba(8,35,51,.88))}
+.voice-intro{color:var(--muted);line-height:1.6}
+.voice-question{width:100%;min-height:100px;padding:15px;border:1px solid #514477;border-radius:13px;background:#111126;color:white;font:inherit;resize:vertical}
+.voice-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.voice-controls button{margin-top:12px}
+.voice-controls .secondary{background:linear-gradient(100deg,#334155,#475569)}
+.voice-controls .mic{background:linear-gradient(100deg,#0e7490,#0891b2)}
+.voice-answer{margin-top:18px;padding:18px;border:1px solid rgba(34,211,238,.25);border-radius:14px;background:rgba(4,10,25,.55);line-height:1.8;white-space:normal;overflow-wrap:anywhere}
+.voice-answer:empty{display:none}
+.voice-status{color:var(--cyan);font-size:13px;min-height:20px;margin-top:10px}
+
 </style>
 </head>
 
@@ -377,6 +389,23 @@ footer{
         </select>
       </div>
     </div>
+
+
+  <section class="panel voice-panel" id="voiceAssistant">
+    <h2 class="panel-title"><span>🎙️ /</span> AI Voice Assistant</h2>
+    <p class="voice-intro">Ask a question by typing or speaking. Study Genius AI can explain your selected PDF or answer a general school question, then read the explanation aloud.</p>
+    <label for="voiceQuestion">Your question</label>
+    <textarea id="voiceQuestion" class="voice-question" placeholder="Example: Explain photosynthesis in simple words."></textarea>
+    <div class="voice-controls">
+      <button type="button" id="startListening" class="mic">🎙️ Speak</button>
+      <button type="button" id="askVoiceQuestion">✨ Ask Study Genius AI</button>
+      <button type="button" id="readAnswer" class="secondary" disabled>🔊 Read aloud</button>
+      <button type="button" id="pauseAnswer" class="secondary" disabled>⏸ Pause</button>
+      <button type="button" id="stopAnswer" class="secondary" disabled>⏹ Stop</button>
+    </div>
+    <div id="voiceStatus" class="voice-status" role="status" aria-live="polite"></div>
+    <div id="voiceAnswer" class="voice-answer" aria-live="polite"></div>
+  </section>
 
     <h2 class="panel-title" style="margin-top:28px">
       <span>02 /</span> Upload your textbook
@@ -752,6 +781,154 @@ function openDashboardNotes(text, title){
 renderDashboard();
 
 
+// Voice assistant: browser speech recognition + Gemini question answering.
+const voiceQuestion = document.getElementById('voiceQuestion');
+const voiceStatus = document.getElementById('voiceStatus');
+const voiceAnswer = document.getElementById('voiceAnswer');
+const startListeningButton = document.getElementById('startListening');
+const askVoiceQuestionButton = document.getElementById('askVoiceQuestion');
+const readAnswerButton = document.getElementById('readAnswer');
+const pauseAnswerButton = document.getElementById('pauseAnswer');
+const stopAnswerButton = document.getElementById('stopAnswer');
+
+const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+let speechRecognition = null;
+let latestVoiceAnswer = '';
+
+if (SpeechRecognitionAPI) {
+  speechRecognition = new SpeechRecognitionAPI();
+  speechRecognition.lang = 'en-IN';
+  speechRecognition.interimResults = false;
+  speechRecognition.maxAlternatives = 1;
+
+  speechRecognition.onstart = () => {
+    voiceStatus.textContent = 'Listening… Please speak your question.';
+    startListeningButton.disabled = true;
+  };
+  speechRecognition.onresult = event => {
+    voiceQuestion.value = event.results[0][0].transcript;
+    voiceStatus.textContent = 'Your question was captured. Press “Ask Study Genius AI”.';
+  };
+  speechRecognition.onerror = event => {
+    voiceStatus.textContent = 'Microphone issue: ' + (event.error || 'Please check microphone permission.');
+  };
+  speechRecognition.onend = () => {
+    startListeningButton.disabled = false;
+  };
+} else {
+  startListeningButton.disabled = true;
+  startListeningButton.title = 'Speech recognition is not supported in this browser. You can type your question.';
+}
+
+startListeningButton.addEventListener('click', () => {
+  if (!speechRecognition) {
+    voiceStatus.textContent = 'Voice input is not supported here. Please use Google Chrome or type your question.';
+    return;
+  }
+  try {
+    speechRecognition.start();
+  } catch (error) {
+    voiceStatus.textContent = 'Voice input is already starting. Please wait a moment.';
+  }
+});
+
+function setSpeechButtons(speaking) {
+  readAnswerButton.disabled = !latestVoiceAnswer;
+  pauseAnswerButton.disabled = !speaking;
+  stopAnswerButton.disabled = !speaking && !window.speechSynthesis.speaking;
+}
+
+askVoiceQuestionButton.addEventListener('click', async () => {
+  const question = voiceQuestion.value.trim();
+  if (!question) {
+    voiceStatus.textContent = 'Please type or speak a question first.';
+    voiceQuestion.focus();
+    return;
+  }
+
+  window.speechSynthesis.cancel();
+  askVoiceQuestionButton.disabled = true;
+  askVoiceQuestionButton.textContent = 'Thinking…';
+  voiceAnswer.textContent = '';
+  voiceStatus.textContent = 'Preparing your question…';
+
+  try {
+    let contextText = '';
+    if (files.length) {
+      voiceStatus.textContent = 'Reading your selected PDF file(s)…';
+      for (const file of files) {
+        contextText += await readPDF(file);
+      }
+      contextText = contextText.slice(0, 40000);
+    }
+
+    voiceStatus.textContent = '✨ Asking Gemini…';
+    const response = await fetch('/.netlify/functions/study', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        mode: 'question',
+        question,
+        text: contextText,
+        classLevel: document.getElementById('level').value
+      })
+    });
+
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'The question could not be answered.');
+
+    latestVoiceAnswer = result.answer || '';
+    if (!latestVoiceAnswer) throw new Error('The AI returned an empty answer.');
+
+    voiceAnswer.innerHTML = mdHtml(latestVoiceAnswer);
+    voiceStatus.textContent = files.length
+      ? 'Answer ready — based on the selected PDF where relevant.'
+      : 'Answer ready — general study explanation.';
+    readAnswerButton.disabled = false;
+    voiceAnswer.scrollIntoView({behavior:'smooth', block:'nearest'});
+  } catch (error) {
+    voiceStatus.textContent = 'Error: ' + error.message;
+  } finally {
+    askVoiceQuestionButton.disabled = false;
+    askVoiceQuestionButton.textContent = '✨ Ask Study Genius AI';
+  }
+});
+
+readAnswerButton.addEventListener('click', () => {
+  if (!latestVoiceAnswer) return;
+  window.speechSynthesis.cancel();
+  const plainText = latestVoiceAnswer
+    .replace(/#{1,6}\s/g, '')
+    .replace(/\*\*/g, '')
+    .replace(/[`*_>-]/g, ' ')
+    .replace(/\n+/g, '. ');
+  const utterance = new SpeechSynthesisUtterance(plainText);
+  utterance.lang = 'en-IN';
+  utterance.rate = 0.92;
+  utterance.onstart = () => setSpeechButtons(true);
+  utterance.onend = () => setSpeechButtons(false);
+  utterance.onerror = () => setSpeechButtons(false);
+  window.speechSynthesis.speak(utterance);
+  setSpeechButtons(true);
+});
+
+pauseAnswerButton.addEventListener('click', () => {
+  if (window.speechSynthesis.paused) {
+    window.speechSynthesis.resume();
+    pauseAnswerButton.textContent = '⏸ Pause';
+  } else {
+    window.speechSynthesis.pause();
+    pauseAnswerButton.textContent = '▶ Resume';
+  }
+});
+
+stopAnswerButton.addEventListener('click', () => {
+  window.speechSynthesis.cancel();
+  pauseAnswerButton.textContent = '⏸ Pause';
+  setSpeechButtons(false);
+});
+
+
 go.addEventListener('click',async()=>{
   if(!files.length){
     status.textContent = 'Select or drop PDFs first.';
@@ -785,7 +962,7 @@ go.addEventListener('click',async()=>{
       headers:{'Content-Type':'application/json'},
       body:JSON.stringify({
         text:combined,
-        level:document.getElementById('level').value,
+        classLevel:document.getElementById('level').value,
         style:document.getElementById('style').value
       })
     });
