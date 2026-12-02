@@ -1,13 +1,555 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Study Genius AI</title><script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><style>
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#172344,#080b14 55%);color:#eef4ff;font-family:Segoe UI,Arial,sans-serif}header{text-align:center;padding:28px 16px}h1{font-size:clamp(28px,5vw,42px);margin:0;background:linear-gradient(90deg,#60a5fa,#c084fc,#34d399);color:transparent;background-clip:text}header p,small{color:#9aa9c2}main{max-width:1000px;margin:auto;padding:0 16px 40px}.panel{background:#111827f2;border:1px solid #25334a;border-radius:18px;padding:20px;margin:14px 0}.row{display:flex;gap:12px;flex-wrap:wrap}.row>div{flex:1;min-width:230px}label{display:block;font-weight:700;margin:10px 0 7px}select{width:100%;padding:12px;border:1px solid #25334a;background:#080e1c;color:#eef4ff;border-radius:10px}.drop{border:2px dashed #415477;border-radius:14px;padding:24px;text-align:center;background:#0c1425;margin-top:12px}.drop.drag{border-color:#60a5fa;background:#152544}input[type=file]{max-width:100%}button{border:0;border-radius:12px;padding:13px 17px;font-weight:800;font-size:15px;cursor:pointer;background:linear-gradient(90deg,#2563eb,#7c3aed);color:white;margin-top:14px}button:disabled{opacity:.6}#status{white-space:pre-wrap;color:#9aa9c2;margin:12px 0}.filelist{color:#93c5fd;margin-top:12px;text-align:left}.section{padding:16px;margin:14px 0;border:1px solid #25334a;border-radius:14px;background:#0b1220}.section h2{color:#93c5fd}.section h3{color:#c4b5fd}li{line-height:1.6;margin:8px 0}footer{text-align:center;color:#9aa9c2;padding:22px;font-size:13px}</style></head><body>
-<header><h1>📚 STUDY GENIUS AI</h1><p>Turn your PDF chapters into exam-ready study material — easy to hard.</p></header><main><div class="panel"><div class="row"><div><label for="level">Study level</label><select id="level"><option>Class 8</option><option>Class 9</option><option>Class 10</option><option>Class 11</option><option>Class 12</option><option>Other / General</option></select></div><div><label for="style">Notes style</label><select id="style"><option>Detailed exam preparation</option><option>Quick revision</option><option>Explain like a beginner</option></select></div></div><div class="drop" id="drop"><label for="pdf">📄 Drop PDF textbook(s) or chapter(s) here, or click to browse</label><input id="pdf" type="file" accept=".pdf,application/pdf" multiple><div class="filelist" id="fileList"></div><p><small>Text PDFs work best. Scanned PDFs need OCR. Files are extracted in your browser before text is sent to your site's server function.</small></p></div><button id="go">✨ Generate Study Material</button><div id="status"></div></div><div class="panel" id="out" hidden><div id="notes"></div></div></main><footer>Study Genius AI • Learn the concepts, then revise and practise. Verify important facts against your textbook.</footer>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Study Genius AI</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+<style>
+*{box-sizing:border-box}
+
+:root{
+  --bg:#070713;
+  --panel:rgba(18,18,39,.88);
+  --border:rgba(139,92,246,.35);
+  --purple:#a855f7;
+  --blue:#38bdf8;
+  --cyan:#22d3ee;
+  --text:#f4f1ff;
+  --muted:#aaa8c5;
+}
+
+body{
+  margin:0;
+  min-height:100vh;
+  color:var(--text);
+  font-family:Segoe UI,Arial,sans-serif;
+  background:
+    radial-gradient(ellipse at 15% 5%,#30205c 0,transparent 35%),
+    radial-gradient(ellipse at 90% 20%,#073b55 0,transparent 32%),
+    var(--bg);
+}
+
+body:before{
+  content:"";
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  opacity:.16;
+  background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
+  background-size:35px 35px;
+}
+
+header{
+  text-align:center;
+  padding:48px 16px 28px;
+  position:relative;
+}
+
+.logo{
+  display:inline-block;
+  padding:8px 15px;
+  border:1px solid rgba(34,211,238,.35);
+  border-radius:30px;
+  color:var(--cyan);
+  background:rgba(34,211,238,.07);
+  font-size:12px;
+  letter-spacing:3px;
+  font-weight:800;
+  margin-bottom:18px;
+}
+
+h1{
+  margin:0;
+  font-size:clamp(34px,6vw,58px);
+  font-weight:900;
+  letter-spacing:-2px;
+  background:linear-gradient(90deg,#fff,#c084fc,#38bdf8);
+  color:transparent;
+  background-clip:text;
+  -webkit-background-clip:text;
+  filter:drop-shadow(0 0 18px rgba(168,85,247,.35));
+}
+
+header p{
+  color:var(--muted);
+  margin:13px auto 0;
+  max-width:600px;
+  line-height:1.6;
+}
+
+main{
+  width:min(950px,calc(100% - 30px));
+  margin:auto;
+  padding-bottom:40px;
+  position:relative;
+}
+
+.panel{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:22px;
+  padding:25px;
+  margin:17px 0;
+  box-shadow:0 0 35px rgba(124,58,237,.09),
+             inset 0 0 25px rgba(56,189,248,.025);
+  backdrop-filter:blur(15px);
+}
+
+.panel-title{
+  font-size:19px;
+  font-weight:800;
+  margin:0 0 18px;
+}
+
+.panel-title span{color:var(--cyan)}
+
+.row{
+  display:flex;
+  gap:16px;
+  flex-wrap:wrap;
+}
+
+.row>div{
+  flex:1;
+  min-width:220px;
+}
+
+label{
+  display:block;
+  font-weight:700;
+  margin:12px 0 9px;
+  color:#ddd6fe;
+}
+
+select{
+  width:100%;
+  padding:14px;
+  border:1px solid #514477;
+  background:#111126;
+  color:white;
+  border-radius:12px;
+  outline:none;
+  font-size:15px;
+}
+
+select:focus{
+  border-color:var(--cyan);
+  box-shadow:0 0 14px rgba(34,211,238,.2);
+}
+
+.drop{
+  border:2px dashed #7252a8;
+  border-radius:18px;
+  padding:32px 18px;
+  text-align:center;
+  background:linear-gradient(135deg,rgba(168,85,247,.08),rgba(34,211,238,.06));
+  margin-top:24px;
+  transition:.25s;
+  cursor:pointer;
+}
+
+.drop:hover,.drop.drag{
+  border-color:var(--cyan);
+  background:rgba(34,211,238,.1);
+  box-shadow:0 0 25px rgba(34,211,238,.12);
+}
+
+.upload-icon{
+  font-size:42px;
+  margin-bottom:10px;
+}
+
+.drop strong{
+  display:block;
+  font-size:17px;
+  color:white;
+  margin-bottom:8px;
+}
+
+.drop p{
+  color:var(--muted);
+  font-size:13px;
+  line-height:1.6;
+}
+
+input[type=file]{
+  display:block;
+  margin:17px auto 0;
+  max-width:100%;
+  color:#c4b5fd;
+  cursor:pointer;
+}
+
+.filelist{
+  color:#67e8f9;
+  text-align:left;
+  margin-top:15px;
+  line-height:1.9;
+  overflow-wrap:anywhere;
+}
+
+button{
+  border:0;
+  border-radius:13px;
+  padding:16px 23px;
+  font-size:15px;
+  font-weight:900;
+  cursor:pointer;
+  color:white;
+  background:linear-gradient(100deg,#7c3aed,#2563eb,#0891b2);
+  background-size:200% 100%;
+  box-shadow:0 0 22px rgba(124,58,237,.3);
+  transition:.25s;
+  margin-top:20px;
+}
+
+button:hover{
+  background-position:100% 0;
+  transform:translateY(-2px);
+  box-shadow:0 0 28px rgba(34,211,238,.35);
+}
+
+button:disabled{
+  opacity:.6;
+  cursor:not-allowed;
+  transform:none;
+}
+
+#status{
+  white-space:pre-wrap;
+  color:#67e8f9;
+  margin-top:16px;
+  line-height:1.6;
+  min-height:22px;
+}
+
+#out{
+  border-color:rgba(34,211,238,.4);
+}
+
+#notes{
+  line-height:1.8;
+  overflow-wrap:anywhere;
+}
+
+#notes h2{
+  color:#67e8f9;
+  border-bottom:1px solid rgba(34,211,238,.2);
+  padding-bottom:9px;
+  margin-top:28px;
+}
+
+#notes h2:first-child{margin-top:0}
+
+#notes h3{color:#c4b5fd}
+
+#notes p{color:#e3e0f4}
+
+#notes li{
+  margin:9px 0;
+  padding-left:5px;
+  color:#e3e0f4;
+}
+
+#notes strong{color:#fff}
+
+.loading{
+  display:inline-block;
+  width:15px;
+  height:15px;
+  border:2px solid rgba(255,255,255,.35);
+  border-top-color:white;
+  border-radius:50%;
+  animation:spin .7s linear infinite;
+  vertical-align:middle;
+  margin-right:8px;
+}
+
+@keyframes spin{to{transform:rotate(360deg)}}
+
+footer{
+  text-align:center;
+  color:#aaa8c5;
+  padding:25px 15px 30px;
+  font-size:13px;
+  line-height:1.7;
+}
+
+.disclaimer{
+  position:fixed;
+  bottom:10px;
+  right:12px;
+  z-index:5;
+  background:rgba(10,10,25,.9);
+  border:1px solid rgba(168,85,247,.4);
+  color:#c4b5fd;
+  border-radius:9px;
+  padding:8px 11px;
+  font-size:11px;
+  max-width:calc(100% - 24px);
+}
+
+@media(max-width:600px){
+  header{padding-top:35px}
+  .panel{padding:18px}
+  .drop{padding:25px 12px}
+  button{width:100%}
+  .disclaimer{
+    position:static;
+    display:block;
+    text-align:center;
+    margin:0 12px 12px;
+    max-width:none;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">✦ YOUR AI STUDY COMPANION ✦</div>
+  <h1>STUDY GENIUS AI</h1>
+  <p>Transform your PDF textbooks into intelligent, exam-ready study material.</p>
+</header>
+
+<main>
+
+  <section class="panel">
+    <h2 class="panel-title"><span>01 /</span> Personalise your learning</h2>
+
+    <div class="row">
+      <div>
+        <label for="level">🎓 Study level</label>
+        <select id="level">
+          <option>Class 8</option>
+          <option>Class 9</option>
+          <option>Class 10</option>
+          <option>Class 11</option>
+          <option>Class 12</option>
+          <option>Other / General</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="style">🧠 Notes style</label>
+        <select id="style">
+          <option>Detailed exam preparation</option>
+          <option>Quick revision</option>
+          <option>Explain like a beginner</option>
+        </select>
+      </div>
+    </div>
+
+    <h2 class="panel-title" style="margin-top:28px">
+      <span>02 /</span> Upload your textbook
+    </h2>
+
+    <div class="drop" id="drop">
+      <div class="upload-icon">📚</div>
+      <strong>Drop your PDF files here</strong>
+      <p>Or choose PDF textbooks and chapters from your device.</p>
+      <input id="pdf" type="file" accept=".pdf,application/pdf" multiple>
+      <div class="filelist" id="fileList"></div>
+      <p>Text-based PDFs work best. Scanned PDFs may need OCR.</p>
+    </div>
+
+    <button id="go">✨ Generate Study Material</button>
+    <div id="status" role="status" aria-live="polite"></div>
+  </section>
+
+  <section class="panel" id="out" hidden>
+    <h2 class="panel-title"><span>03 /</span> Your AI study material</h2>
+    <div id="notes"></div>
+  </section>
+
+</main>
+
+<footer>
+  STUDY GENIUS AI • Learn smarter. Understand better. Prepare confidently.
+  <br>Always verify important facts against your textbook.
+</footer>
+
+<div class="disclaimer">
+  Study Genius AI can make mistakes. Please check the important information.
+</div>
+
 <script>
-pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-const input=document.getElementById('pdf'),drop=document.getElementById('drop'),fileList=document.getElementById('fileList'),status=document.getElementById('status'),go=document.getElementById('go'),out=document.getElementById('out'),notes=document.getElementById('notes');let files=[];
-function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function choose(fs){files=[...fs].filter(f=>f.type==='application/pdf'||f.name.toLowerCase().endsWith('.pdf'));fileList.innerHTML=files.map(f=>'📄 '+esc(f.name)).join('<br>');if(!files.length)status.textContent='Choose PDF files only.';}
-input.addEventListener('change',()=>choose(input.files));['dragover','dragenter'].forEach(e=>drop.addEventListener(e,x=>{x.preventDefault();drop.classList.add('drag')}));['dragleave','drop'].forEach(e=>drop.addEventListener(e,x=>{x.preventDefault();drop.classList.remove('drag')}));drop.addEventListener('drop',e=>choose(e.dataTransfer.files));
-async function readPDF(file){const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;let text='\n\n--- PDF: '+file.name+' ---\n';for(let p=1;p<=pdf.numPages;p++){status.textContent=`Extracting ${file.name}: page ${p}/${pdf.numPages}`;const pg=await pdf.getPage(p),c=await pg.getTextContent();text+=c.items.map(i=>i.str).join(' ')+'\n';}return text;}
-function mdHtml(md){let h='',list=false;for(let raw of md.split(/\r?\n/)){let l=raw.trim();if(!l){if(list){h+='</ul>';list=false}continue}l=l.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>');if(/^#{1,3} /.test(l)){if(list){h+='</ul>';list=false}h+='<h2>'+l.replace(/^#{1,3} /,'')+'</h2>'}else if(/^[-*] |^\d+[.)] /.test(l)){if(!list){h+='<ul>';list=true}h+='<li>'+l.replace(/^[-*] |^\d+[.)] /,'')+'</li>'}else{if(list){h+='</ul>';list=false}h+='<p>'+l+'</p>'}}if(list)h+='</ul>';return h}
-go.addEventListener('click',async()=>{if(!files.length){status.textContent='Select or drop PDFs first.';return}go.disabled=true;out.hidden=true;notes.innerHTML='';try{let combined='';for(const f of files)combined+=await readPDF(f);if(!combined.trim())throw Error('No selectable text found; this PDF may be scanned.');combined=combined.slice(0,120000);status.textContent='Generating AI notes…';const r=await fetch('/.netlify/functions/study',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:combined,level:document.getElementById('level').value,style:document.getElementById('style').value})});const d=await r.json();if(!r.ok)throw Error(d.error||'Request failed');notes.innerHTML=mdHtml(d.notes||'No notes returned.');out.hidden=false;status.textContent='Your study notes are ready!';out.scrollIntoView({behavior:'smooth'});}catch(e){status.textContent='Error: '+e.message;}finally{go.disabled=false}});
-</script></body></html>
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+  'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+const input = document.getElementById('pdf');
+const drop = document.getElementById('drop');
+const fileList = document.getElementById('fileList');
+const status = document.getElementById('status');
+const go = document.getElementById('go');
+const out = document.getElementById('out');
+const notes = document.getElementById('notes');
+
+let files = [];
+
+function esc(s){
+  return String(s).replace(/[&<>"']/g,c=>({
+    '&':'&amp;',
+    '<':'&lt;',
+    '>':'&gt;',
+    '"':'&quot;',
+    "'":'&#39;'
+  }[c]));
+}
+
+function choose(fs){
+  files = [...fs].filter(f =>
+    f.type === 'application/pdf' ||
+    f.name.toLowerCase().endsWith('.pdf')
+  );
+
+  fileList.innerHTML = files.length
+    ? files.map(f => '📄 ' + esc(f.name)).join('<br>')
+    : '';
+
+  if(!files.length){
+    status.textContent = 'Please choose PDF files only.';
+  }else{
+    status.textContent = files.length + ' PDF file(s) selected.';
+  }
+}
+
+input.addEventListener('change', () => choose(input.files));
+
+['dragover','dragenter'].forEach(e=>{
+  drop.addEventListener(e,x=>{
+    x.preventDefault();
+    drop.classList.add('drag');
+  });
+});
+
+['dragleave','drop'].forEach(e=>{
+  drop.addEventListener(e,x=>{
+    x.preventDefault();
+    drop.classList.remove('drag');
+  });
+});
+
+drop.addEventListener('drop',e=>{
+  choose(e.dataTransfer.files);
+});
+
+async function readPDF(file){
+  const pdf = await pdfjsLib.getDocument({
+    data: await file.arrayBuffer()
+  }).promise;
+
+  let text = '\n\n--- PDF: ' + file.name + ' ---\n';
+
+  for(let p=1;p<=pdf.numPages;p++){
+    status.textContent =
+      `Extracting ${file.name}: page ${p}/${pdf.numPages}`;
+
+    const pg = await pdf.getPage(p);
+    const c = await pg.getTextContent();
+
+    text += c.items.map(i=>i.str).join(' ') + '\n';
+  }
+
+  return text;
+}
+
+function mdHtml(md){
+  let h = '';
+  let list = false;
+
+  for(let raw of String(md).split(/\r?\n/)){
+    let l = raw.trim();
+
+    if(!l){
+      if(list){h += '</ul>';list=false;}
+      continue;
+    }
+
+    l = esc(l);
+    l = l.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>');
+
+    if(/^#{1,3} /.test(l)){
+      if(list){h += '</ul>';list=false;}
+      h += '<h2>' + l.replace(/^#{1,3} /,'') + '</h2>';
+    }
+    else if(/^[-*] |^\d+[.)] /.test(l)){
+      if(!list){h += '<ul>';list=true;}
+      h += '<li>' + l.replace(/^[-*] |^\d+[.)] /,'') + '</li>';
+    }
+    else{
+      if(list){h += '</ul>';list=false;}
+      h += '<p>' + l + '</p>';
+    }
+  }
+
+  if(list) h += '</ul>';
+
+  return h;
+}
+
+go.addEventListener('click',async()=>{
+  if(!files.length){
+    status.textContent = 'Select or drop PDFs first.';
+    return;
+  }
+
+  go.disabled = true;
+  go.innerHTML = '<span class="loading"></span>Generating your notes...';
+  out.hidden = true;
+  notes.innerHTML = '';
+
+  try{
+    let combined = '';
+
+    for(const f of files){
+      combined += await readPDF(f);
+    }
+
+    if(!combined.trim()){
+      throw Error('No selectable text found. This PDF may be scanned.');
+    }
+
+    combined = combined.slice(0,120000);
+
+    status.textContent = '✨ Connecting to your AI study assistant...';
+
+    const r = await fetch('/.netlify/functions/study',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        text:combined,
+        level:document.getElementById('level').value,
+        style:document.getElementById('style').value
+      })
+    });
+
+    const d = await r.json();
+
+    if(!r.ok){
+      throw Error(d.error || 'Request failed');
+    }
+
+    notes.innerHTML = mdHtml(d.notes || 'No notes returned.');
+    out.hidden = false;
+
+    status.textContent = '✅ Your study notes are ready!';
+    out.scrollIntoView({behavior:'smooth'});
+
+  }catch(e){
+    status.textContent = 'Error: ' + e.message;
+  }finally{
+    go.disabled = false;
+    go.innerHTML = '✨ Generate Study Material';
+  }
+});
+</script>
+
+</body>
+</html>
