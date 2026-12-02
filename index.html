@@ -1,5 +1,4 @@
-
-<!DOCTYPE html>
+!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -307,6 +306,33 @@ footer{
     max-width:none;
   }
 }
+
+/* Student dashboard */
+.nav-tabs{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:0 auto 20px;position:relative}
+.nav-tabs button{margin:0;padding:12px 22px}
+.nav-tabs button.active{outline:2px solid var(--cyan);box-shadow:0 0 24px rgba(34,211,238,.28)}
+.dashboard-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.stat-card{background:linear-gradient(145deg,rgba(124,58,237,.16),rgba(8,145,178,.10));border:1px solid var(--border);border-radius:16px;padding:17px}
+.stat-card .stat-number{font-size:27px;font-weight:900;color:var(--cyan);margin-top:8px}
+.stat-card .stat-label{font-size:13px;color:var(--muted)}
+.dash-section{margin-top:20px}
+.dash-list{display:grid;gap:10px}
+.dash-item{border:1px solid rgba(139,92,246,.25);background:rgba(9,12,29,.72);border-radius:13px;padding:14px}
+.dash-item h3{margin:0 0 7px;color:#c4b5fd;font-size:16px}
+.dash-item p{margin:5px 0;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.dash-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.dash-actions button,.small-button{margin:0;padding:9px 12px;font-size:12px}
+.secondary-button{background:linear-gradient(100deg,#334155,#475569);box-shadow:none}
+.danger-button{background:linear-gradient(100deg,#9f1239,#be123c);box-shadow:none}
+.score-form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:end}
+.score-form label{font-size:13px}
+.score-form input{width:100%;padding:12px;border:1px solid #514477;background:#111126;color:white;border-radius:10px}
+.progress-track{height:10px;border-radius:20px;background:#25213b;overflow:hidden;margin-top:9px}
+.progress-fill{height:100%;width:0;background:linear-gradient(90deg,#a855f7,#22d3ee);border-radius:20px;transition:width .3s}
+.empty-state{color:var(--muted);padding:15px;border:1px dashed rgba(139,92,246,.3);border-radius:12px;text-align:center}
+@media(max-width:700px){.dashboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.score-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.dashboard-grid,.score-form{grid-template-columns:1fr}}
+
 </style>
 </head>
 
@@ -319,6 +345,12 @@ footer{
 </header>
 
 <main>
+
+<div class="nav-tabs" aria-label="Main navigation">
+  <button type="button" id="studyTab" class="active">📖 Study</button>
+  <button type="button" id="dashboardTab">📊 Student Dashboard</button>
+</div>
+
 
   <section class="panel">
     <h2 class="panel-title"><span>01 /</span> Personalise your learning</h2>
@@ -365,7 +397,53 @@ footer{
 
   <section class="panel" id="out" hidden>
     <h2 class="panel-title"><span>03 /</span> Your AI study material</h2>
+    <button type="button" id="saveNoteButton" class="small-button">☆ Save these notes</button>
     <div id="notes"></div>
+  </section>
+
+
+  <section class="panel" id="dashboardView" hidden>
+    <h2 class="panel-title"><span>✦</span> Student Dashboard</h2>
+    <p style="color:var(--muted);margin-top:-8px">Your saved learning activity on this device.</p>
+
+    <div class="dashboard-grid">
+      <div class="stat-card"><div>📚 Saved Notes</div><div class="stat-number" id="savedCount">0</div><div class="stat-label">Notes saved</div></div>
+      <div class="stat-card"><div>🏆 Tests Recorded</div><div class="stat-number" id="testCount">0</div><div class="stat-label">Test results</div></div>
+      <div class="stat-card"><div>📈 Average Score</div><div class="stat-number" id="averageScore">—</div><div class="stat-label">Across recorded tests</div></div>
+      <div class="stat-card"><div>🕒 Study Sessions</div><div class="stat-number" id="historyCount">0</div><div class="stat-label">Generated study sessions</div></div>
+    </div>
+
+    <div class="dash-section">
+      <h2 class="panel-title"><span>01 /</span> Study progress</h2>
+      <p style="color:var(--muted);font-size:13px">Progress is based on the number of study sessions you complete. It is a personal activity tracker, not a measure of your knowledge.</p>
+      <div style="display:flex;justify-content:space-between;gap:10px"><strong>Study activity</strong><strong id="progressText">0%</strong></div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      <p style="color:var(--muted);font-size:12px">Goal: 10 study sessions</p>
+    </div>
+
+    <div class="dash-section">
+      <h2 class="panel-title"><span>02 /</span> Record a test score</h2>
+      <form id="scoreForm" class="score-form">
+        <div><label for="testSubject">Subject / Test</label><input id="testSubject" required maxlength="60" placeholder="e.g. Mathematics"></div>
+        <div><label for="testMarks">Marks obtained</label><input id="testMarks" type="number" min="0" step="any" required placeholder="e.g. 42"></div>
+        <div><label for="testTotal">Total marks</label><input id="testTotal" type="number" min="0.01" step="any" required placeholder="e.g. 50"></div>
+        <div><button type="submit">＋ Add score</button></div>
+      </form>
+      <div id="scoreMessage" role="status" style="color:var(--cyan);font-size:13px;margin-top:10px"></div>
+      <div id="scoreList" class="dash-list" style="margin-top:12px"></div>
+    </div>
+
+    <div class="dash-section">
+      <h2 class="panel-title"><span>03 /</span> Saved notes</h2>
+      <div id="savedNotesList" class="dash-list"></div>
+    </div>
+
+    <div class="dash-section">
+      <h2 class="panel-title"><span>04 /</span> Study history</h2>
+      <div id="historyList" class="dash-list"></div>
+    </div>
+
+    <p style="color:var(--muted);font-size:12px;margin-top:22px">🔒 Dashboard information is stored only in this browser on this device. Clearing browser site data may erase it. It does not sync to other devices.</p>
   </section>
 
 </main>
@@ -494,6 +572,186 @@ function mdHtml(md){
   return h;
 }
 
+
+// Local student dashboard. Data stays in this browser on this device.
+const STORAGE_KEY = 'studyGeniusDashboardV1';
+const studyTab = document.getElementById('studyTab');
+const dashboardTab = document.getElementById('dashboardTab');
+const dashboardView = document.getElementById('dashboardView');
+const studySections = [...document.querySelectorAll('main > section')].filter(s => s.id !== 'dashboardView');
+const saveNoteButton = document.getElementById('saveNoteButton');
+let currentGeneratedNotes = '';
+
+function loadDashboardData(){
+  try{
+    const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    return {
+      savedNotes: Array.isArray(data.savedNotes) ? data.savedNotes : [],
+      scores: Array.isArray(data.scores) ? data.scores : [],
+      history: Array.isArray(data.history) ? data.history : []
+    };
+  }catch(error){
+    return {savedNotes:[], scores:[], history:[]};
+  }
+}
+
+function storeDashboardData(data){
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    return true;
+  }catch(error){
+    alert('Your browser storage is full or unavailable. Remove some saved items or check browser settings.');
+    return false;
+  }
+}
+
+function shortDate(value){
+  return new Date(value).toLocaleString();
+}
+
+function addStudyHistory(notesText){
+  const data = loadDashboardData();
+  data.history.unshift({
+    id: Date.now(),
+    date: new Date().toISOString(),
+    level: document.getElementById('level').value,
+    style: document.getElementById('style').value,
+    preview: notesText.slice(0,180),
+    notes: notesText
+  });
+  data.history = data.history.slice(0,50);
+  storeDashboardData(data);
+  renderDashboard();
+}
+
+function saveCurrentNotes(){
+  if(!currentGeneratedNotes){
+    alert('Generate study notes first.');
+    return;
+  }
+  const data = loadDashboardData();
+  const exists = data.savedNotes.some(n => n.notes === currentGeneratedNotes);
+  if(exists){
+    alert('These notes are already saved.');
+    return;
+  }
+  data.savedNotes.unshift({
+    id: Date.now(),
+    date: new Date().toISOString(),
+    level: document.getElementById('level').value,
+    notes: currentGeneratedNotes
+  });
+  data.savedNotes = data.savedNotes.slice(0,50);
+  if(storeDashboardData(data)){
+    saveNoteButton.textContent = '✓ Notes saved';
+    renderDashboard();
+  }
+}
+
+function renderDashboard(){
+  const data = loadDashboardData();
+  document.getElementById('savedCount').textContent = data.savedNotes.length;
+  document.getElementById('testCount').textContent = data.scores.length;
+  document.getElementById('historyCount').textContent = data.history.length;
+
+  const average = data.scores.length
+    ? data.scores.reduce((sum,s)=>sum + (s.marks/s.total*100),0) / data.scores.length
+    : null;
+  document.getElementById('averageScore').textContent = average === null ? '—' : Math.round(average) + '%';
+
+  const progress = Math.min(100, Math.round(data.history.length / 10 * 100));
+  document.getElementById('progressText').textContent = progress + '%';
+  document.getElementById('progressFill').style.width = progress + '%';
+
+  const scores = document.getElementById('scoreList');
+  scores.innerHTML = data.scores.length ? data.scores.map(s =>
+    `<div class="dash-item"><h3>${esc(s.subject)}</h3><p>${s.marks} / ${s.total} marks · ${Math.round(s.marks/s.total*100)}% · ${esc(shortDate(s.date))}</p><div class="dash-actions"><button type="button" class="danger-button small-button" data-delete-score="${s.id}">Delete</button></div></div>`
+  ).join('') : '<div class="empty-state">No test scores recorded yet.</div>';
+
+  const saved = document.getElementById('savedNotesList');
+  saved.innerHTML = data.savedNotes.length ? data.savedNotes.map(n =>
+    `<div class="dash-item"><h3>${esc(n.level)} · Saved notes</h3><p>${esc(shortDate(n.date))}</p><p>${esc(n.notes.slice(0,180))}${n.notes.length>180?'…':''}</p><div class="dash-actions"><button type="button" class="small-button" data-open-saved="${n.id}">Open notes</button><button type="button" class="danger-button small-button" data-delete-saved="${n.id}">Delete</button></div></div>`
+  ).join('') : '<div class="empty-state">No saved notes yet. Generate notes and press “Save these notes”.</div>';
+
+  const history = document.getElementById('historyList');
+  history.innerHTML = data.history.length ? data.history.map(n =>
+    `<div class="dash-item"><h3>${esc(n.level)} · Study session</h3><p>${esc(shortDate(n.date))} · ${esc(n.style)}</p><p>${esc(n.preview)}${n.notes.length>180?'…':''}</p><div class="dash-actions"><button type="button" class="small-button" data-open-history="${n.id}">Open notes</button></div></div>`
+  ).join('') : '<div class="empty-state">Your generated study sessions will appear here.</div>';
+}
+
+function showDashboard(show){
+  studySections.forEach(section => section.hidden = show);
+  dashboardView.hidden = !show;
+  studyTab.classList.toggle('active', !show);
+  dashboardTab.classList.toggle('active', show);
+  if(show) renderDashboard();
+}
+
+studyTab.addEventListener('click',()=>showDashboard(false));
+dashboardTab.addEventListener('click',()=>showDashboard(true));
+saveNoteButton.addEventListener('click',saveCurrentNotes);
+
+document.getElementById('scoreForm').addEventListener('submit',event=>{
+  event.preventDefault();
+  const subject = document.getElementById('testSubject').value.trim();
+  const marks = Number(document.getElementById('testMarks').value);
+  const total = Number(document.getElementById('testTotal').value);
+  const message = document.getElementById('scoreMessage');
+
+  if(!subject || !Number.isFinite(marks) || !Number.isFinite(total) || total <= 0 || marks < 0 || marks > total){
+    message.textContent = 'Please enter valid marks. Marks obtained must be between 0 and total marks.';
+    return;
+  }
+
+  const data = loadDashboardData();
+  data.scores.unshift({id:Date.now(),subject,marks,total,date:new Date().toISOString()});
+  if(storeDashboardData(data)){
+    event.target.reset();
+    message.textContent = '✓ Test score added.';
+    renderDashboard();
+  }
+});
+
+document.getElementById('dashboardView').addEventListener('click',event=>{
+  const data = loadDashboardData();
+  const savedId = event.target.dataset.openSaved;
+  const historyId = event.target.dataset.openHistory;
+  const deleteSavedId = event.target.dataset.deleteSaved;
+  const deleteScoreId = event.target.dataset.deleteScore;
+
+  if(savedId){
+    const item = data.savedNotes.find(n=>String(n.id)===savedId);
+    if(item) openDashboardNotes(item.notes, 'Saved notes');
+  }else if(historyId){
+    const item = data.history.find(n=>String(n.id)===historyId);
+    if(item) openDashboardNotes(item.notes, 'Study history');
+  }else if(deleteSavedId){
+    if(confirm('Delete these saved notes?')){
+      data.savedNotes = data.savedNotes.filter(n=>String(n.id)!==deleteSavedId);
+      storeDashboardData(data);
+      renderDashboard();
+    }
+  }else if(deleteScoreId){
+    if(confirm('Delete this test score?')){
+      data.scores = data.scores.filter(n=>String(n.id)!==deleteScoreId);
+      storeDashboardData(data);
+      renderDashboard();
+    }
+  }
+});
+
+function openDashboardNotes(text, title){
+  showDashboard(false);
+  currentGeneratedNotes = text;
+  notes.innerHTML = mdHtml(text);
+  out.hidden = false;
+  saveNoteButton.textContent = title === 'Saved notes' ? '✓ Already saved' : '☆ Save these notes';
+  out.scrollIntoView({behavior:'smooth'});
+}
+
+renderDashboard();
+
+
 go.addEventListener('click',async()=>{
   if(!files.length){
     status.textContent = 'Select or drop PDFs first.';
@@ -504,6 +762,8 @@ go.addEventListener('click',async()=>{
   go.innerHTML = '<span class="loading"></span>Generating your notes...';
   out.hidden = true;
   notes.innerHTML = '';
+  currentGeneratedNotes = '';
+  saveNoteButton.textContent = '☆ Save these notes';
 
   try{
     let combined = '';
@@ -536,7 +796,10 @@ go.addEventListener('click',async()=>{
       throw Error(d.error || 'Request failed');
     }
 
-    notes.innerHTML = mdHtml(d.notes || 'No notes returned.');
+    currentGeneratedNotes = d.notes || 'No notes returned.';
+    notes.innerHTML = mdHtml(currentGeneratedNotes);
+    saveNoteButton.textContent = '☆ Save these notes';
+    addStudyHistory(currentGeneratedNotes);
     out.hidden = false;
 
     status.textContent = '✅ Your study notes are ready!';
