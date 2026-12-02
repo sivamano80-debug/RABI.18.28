@@ -9,15 +9,13 @@ exports.handler = async (event) => {
   }
 
   try {
-    const { text, classLevel, style } = JSON.parse(event.body || "{}");
-
-    if (!text || !text.trim()) {
-      return {
-        statusCode: 400,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ error: "Please upload a PDF with readable text." })
-      };
-    }
+    const {
+      mode,
+      text,
+      question,
+      classLevel,
+      style
+    } = JSON.parse(event.body || "{}");
 
     const apiKey = process.env.GEMINI_API_KEY;
 
@@ -25,14 +23,60 @@ exports.handler = async (event) => {
       return {
         statusCode: 500,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ error: "Gemini API key is missing in Netlify." })
+        body: JSON.stringify({
+          error: "Gemini API key is missing in Netlify."
+        })
       };
     }
 
-    // Limit text size to reduce processing time
-    const limitedText = text.slice(0, 40000);
+    let prompt = "";
+    const limitedText =
+      typeof text === "string" ? text.slice(0, 40000) : "";
 
-    const prompt = `
+    // AI voice assistant question mode
+    if (mode === "question") {
+      if (!question || !question.trim()) {
+        return {
+          statusCode: 400,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            error: "Please enter or speak a question."
+          })
+        };
+      }
+
+      prompt = `
+You are Study Genius AI, a friendly school study assistant.
+
+Student class: ${classLevel || "Not specified"}
+
+Answer the student's question in clear, age-appropriate language.
+Explain step by step when useful.
+Define difficult words and give simple examples.
+If textbook context is supplied, use it as the main source.
+Do not invent textbook facts.
+If the context does not contain the answer, say so clearly.
+
+STUDENT QUESTION:
+${question.trim().slice(0, 3000)}
+
+TEXTBOOK CONTEXT:
+${limitedText || "No textbook context was supplied."}
+`;
+
+    } else {
+      // Existing PDF notes mode
+      if (!limitedText.trim()) {
+        return {
+          statusCode: 400,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            error: "Please upload a PDF with readable text."
+          })
+        };
+      }
+
+      prompt = `
 You are Study Genius AI, a helpful school study assistant.
 
 Create exam-focused study material from the textbook content.
@@ -59,6 +103,7 @@ Do not invent textbook facts.
 TEXTBOOK CONTENT:
 ${limitedText}
 `;
+    }
 
     const response = await fetch(
       "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -75,8 +120,9 @@ ${limitedText}
             }
           ],
           generationConfig: {
-            temperature: 0.4,
-            maxOutputTokens: 4096
+            temperature: mode === "question" ? 0.5 : 0.4,
+            maxOutputTokens:
+              mode === "question" ? 2048 : 4096
           }
         })
       }
@@ -94,17 +140,17 @@ ${limitedText}
       };
     }
 
-    const notes =
+    const answerText =
       data.candidates?.[0]?.content?.parts
         ?.map(part => part.text || "")
         .join("\n") || "";
 
-    if (!notes) {
+    if (!answerText) {
       return {
         statusCode: 500,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          error: "AI returned no notes. Please try again."
+          error: "AI returned an empty response. Please try again."
         })
       };
     }
@@ -112,7 +158,11 @@ ${limitedText}
     return {
       statusCode: 200,
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ notes })
+      body: JSON.stringify(
+        mode === "question"
+          ? { answer: answerText }
+          : { notes: answerText }
+      )
     };
 
   } catch (error) {
