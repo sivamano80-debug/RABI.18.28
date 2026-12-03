@@ -311,7 +311,7 @@ footer{
 .nav-tabs{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:0 auto 20px;position:relative}
 .nav-tabs button{margin:0;padding:12px 22px}
 .nav-tabs button.active{outline:2px solid var(--cyan);box-shadow:0 0 24px rgba(34,211,238,.28)}
-.dashboard-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.dashboard-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .stat-card{background:linear-gradient(145deg,rgba(124,58,237,.16),rgba(8,145,178,.10));border:1px solid var(--border);border-radius:16px;padding:17px}
 .stat-card .stat-number{font-size:27px;font-weight:900;color:var(--cyan);margin-top:8px}
 .stat-card .stat-label{font-size:13px;color:var(--muted)}
@@ -324,14 +324,9 @@ footer{
 .dash-actions button,.small-button{margin:0;padding:9px 12px;font-size:12px}
 .secondary-button{background:linear-gradient(100deg,#334155,#475569);box-shadow:none}
 .danger-button{background:linear-gradient(100deg,#9f1239,#be123c);box-shadow:none}
-.score-form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:end}
-.score-form label{font-size:13px}
-.score-form input{width:100%;padding:12px;border:1px solid #514477;background:#111126;color:white;border-radius:10px}
-.progress-track{height:10px;border-radius:20px;background:#25213b;overflow:hidden;margin-top:9px}
-.progress-fill{height:100%;width:0;background:linear-gradient(90deg,#a855f7,#22d3ee);border-radius:20px;transition:width .3s}
 .empty-state{color:var(--muted);padding:15px;border:1px dashed rgba(139,92,246,.3);border-radius:12px;text-align:center}
-@media(max-width:700px){.dashboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.score-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:420px){.dashboard-grid,.score-form{grid-template-columns:1fr}}
+@media(max-width:700px){.dashboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.dashboard-grid{grid-template-columns:1fr}}
 
 
 .compact-upload-heading{display:flex;align-items:center;gap:9px;margin:24px 0 10px;color:#ddd6fe;font-size:16px;font-weight:800}
@@ -450,39 +445,17 @@ footer{
     <p style="color:var(--muted);margin-top:-8px">Your saved learning activity on this device.</p>
 
     <div class="dashboard-grid">
+      <div class="stat-card"><div>⏱️ Study Time</div><div class="stat-number" id="studyTime">0 min</div><div class="stat-label">Time spent in the Study tab</div></div>
       <div class="stat-card"><div>📚 Saved Notes</div><div class="stat-number" id="savedCount">0</div><div class="stat-label">Notes saved</div></div>
-      <div class="stat-card"><div>🏆 Tests Recorded</div><div class="stat-number" id="testCount">0</div><div class="stat-label">Test results</div></div>
-      <div class="stat-card"><div>📈 Average Score</div><div class="stat-number" id="averageScore">—</div><div class="stat-label">Across recorded tests</div></div>
-      <div class="stat-card"><div>🕒 Study Sessions</div><div class="stat-number" id="historyCount">0</div><div class="stat-label">Generated study sessions</div></div>
     </div>
 
     <div class="dash-section">
-      <h2 class="panel-title"><span>01 /</span> Study progress</h2>
-      <p style="color:var(--muted);font-size:13px">Progress is based on the number of study sessions you complete. It is a personal activity tracker, not a measure of your knowledge.</p>
-      <div style="display:flex;justify-content:space-between;gap:10px"><strong>Study activity</strong><strong id="progressText">0%</strong></div>
-      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
-      <p style="color:var(--muted);font-size:12px">Goal: 10 study sessions</p>
-    </div>
-
-    <div class="dash-section">
-      <h2 class="panel-title"><span>02 /</span> Record a test score</h2>
-      <form id="scoreForm" class="score-form">
-        <div><label for="testSubject">Subject / Test</label><input id="testSubject" required maxlength="60" placeholder="e.g. Mathematics"></div>
-        <div><label for="testMarks">Marks obtained</label><input id="testMarks" type="number" min="0" step="any" required placeholder="e.g. 42"></div>
-        <div><label for="testTotal">Total marks</label><input id="testTotal" type="number" min="0.01" step="any" required placeholder="e.g. 50"></div>
-        <div><button type="submit">＋ Add score</button></div>
-      </form>
-      <div id="scoreMessage" role="status" style="color:var(--cyan);font-size:13px;margin-top:10px"></div>
-      <div id="scoreList" class="dash-list" style="margin-top:12px"></div>
-    </div>
-
-    <div class="dash-section">
-      <h2 class="panel-title"><span>03 /</span> Saved notes</h2>
+      <h2 class="panel-title"><span>01 /</span> Saved notes</h2>
       <div id="savedNotesList" class="dash-list"></div>
     </div>
 
     <div class="dash-section">
-      <h2 class="panel-title"><span>04 /</span> Study history</h2>
+      <h2 class="panel-title"><span>02 /</span> Study history</h2>
       <div id="historyList" class="dash-list"></div>
     </div>
 
@@ -616,7 +589,7 @@ function mdHtml(md){
 }
 
 
-// Local student dashboard. Data stays in this browser on this device.
+// Student dashboard: study time, saved notes, and study history.
 const STORAGE_KEY = 'studyGeniusDashboardV1';
 const studyTab = document.getElementById('studyTab');
 const dashboardTab = document.getElementById('dashboardTab');
@@ -624,17 +597,19 @@ const dashboardView = document.getElementById('dashboardView');
 const studySections = [...document.querySelectorAll('main > section')].filter(s => s.id !== 'dashboardView');
 const saveNoteButton = document.getElementById('saveNoteButton');
 let currentGeneratedNotes = '';
+let studyStartedAt = Date.now();
+let studyTimerInterval = null;
 
 function loadDashboardData(){
   try{
     const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
     return {
       savedNotes: Array.isArray(data.savedNotes) ? data.savedNotes : [],
-      scores: Array.isArray(data.scores) ? data.scores : [],
-      history: Array.isArray(data.history) ? data.history : []
+      history: Array.isArray(data.history) ? data.history : [],
+      studyMilliseconds: Number.isFinite(data.studyMilliseconds) ? data.studyMilliseconds : 0
     };
   }catch(error){
-    return {savedNotes:[], scores:[], history:[]};
+    return {savedNotes:[], history:[], studyMilliseconds:0};
   }
 }
 
@@ -650,6 +625,32 @@ function storeDashboardData(data){
 
 function shortDate(value){
   return new Date(value).toLocaleString();
+}
+
+function formatStudyTime(ms){
+  const totalMinutes = Math.floor(ms / 60000);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  return hours ? `${hours} hr ${minutes} min` : `${totalMinutes} min`;
+}
+
+function updateStudyTime(){
+  const data = loadDashboardData();
+  const elapsed = Math.max(0, Date.now() - studyStartedAt);
+  document.getElementById('studyTime').textContent = formatStudyTime(data.studyMilliseconds + elapsed);
+}
+
+function saveStudyTime(){
+  if(dashboardView.hidden && !document.hidden){
+    const elapsed = Math.max(0, Date.now() - studyStartedAt);
+    if(elapsed > 0){
+      const data = loadDashboardData();
+      data.studyMilliseconds += elapsed;
+      storeDashboardData(data);
+    }
+  }
+  studyStartedAt = Date.now();
+  updateStudyTime();
 }
 
 function addStudyHistory(notesText){
@@ -694,22 +695,7 @@ function saveCurrentNotes(){
 function renderDashboard(){
   const data = loadDashboardData();
   document.getElementById('savedCount').textContent = data.savedNotes.length;
-  document.getElementById('testCount').textContent = data.scores.length;
-  document.getElementById('historyCount').textContent = data.history.length;
-
-  const average = data.scores.length
-    ? data.scores.reduce((sum,s)=>sum + (s.marks/s.total*100),0) / data.scores.length
-    : null;
-  document.getElementById('averageScore').textContent = average === null ? '—' : Math.round(average) + '%';
-
-  const progress = Math.min(100, Math.round(data.history.length / 10 * 100));
-  document.getElementById('progressText').textContent = progress + '%';
-  document.getElementById('progressFill').style.width = progress + '%';
-
-  const scores = document.getElementById('scoreList');
-  scores.innerHTML = data.scores.length ? data.scores.map(s =>
-    `<div class="dash-item"><h3>${esc(s.subject)}</h3><p>${s.marks} / ${s.total} marks · ${Math.round(s.marks/s.total*100)}% · ${esc(shortDate(s.date))}</p><div class="dash-actions"><button type="button" class="danger-button small-button" data-delete-score="${s.id}">Delete</button></div></div>`
-  ).join('') : '<div class="empty-state">No test scores recorded yet.</div>';
+  updateStudyTime();
 
   const saved = document.getElementById('savedNotesList');
   saved.innerHTML = data.savedNotes.length ? data.savedNotes.map(n =>
@@ -723,44 +709,24 @@ function renderDashboard(){
 }
 
 function showDashboard(show){
+  if(show) saveStudyTime();
   studySections.forEach(section => section.hidden = show);
   dashboardView.hidden = !show;
   studyTab.classList.toggle('active', !show);
   dashboardTab.classList.toggle('active', show);
   if(show) renderDashboard();
+  else studyStartedAt = Date.now();
 }
 
 studyTab.addEventListener('click',()=>showDashboard(false));
 dashboardTab.addEventListener('click',()=>showDashboard(true));
 saveNoteButton.addEventListener('click',saveCurrentNotes);
 
-document.getElementById('scoreForm').addEventListener('submit',event=>{
-  event.preventDefault();
-  const subject = document.getElementById('testSubject').value.trim();
-  const marks = Number(document.getElementById('testMarks').value);
-  const total = Number(document.getElementById('testTotal').value);
-  const message = document.getElementById('scoreMessage');
-
-  if(!subject || !Number.isFinite(marks) || !Number.isFinite(total) || total <= 0 || marks < 0 || marks > total){
-    message.textContent = 'Please enter valid marks. Marks obtained must be between 0 and total marks.';
-    return;
-  }
-
-  const data = loadDashboardData();
-  data.scores.unshift({id:Date.now(),subject,marks,total,date:new Date().toISOString()});
-  if(storeDashboardData(data)){
-    event.target.reset();
-    message.textContent = '✓ Test score added.';
-    renderDashboard();
-  }
-});
-
 document.getElementById('dashboardView').addEventListener('click',event=>{
   const data = loadDashboardData();
   const savedId = event.target.dataset.openSaved;
   const historyId = event.target.dataset.openHistory;
   const deleteSavedId = event.target.dataset.deleteSaved;
-  const deleteScoreId = event.target.dataset.deleteScore;
 
   if(savedId){
     const item = data.savedNotes.find(n=>String(n.id)===savedId);
@@ -771,12 +737,6 @@ document.getElementById('dashboardView').addEventListener('click',event=>{
   }else if(deleteSavedId){
     if(confirm('Delete these saved notes?')){
       data.savedNotes = data.savedNotes.filter(n=>String(n.id)!==deleteSavedId);
-      storeDashboardData(data);
-      renderDashboard();
-    }
-  }else if(deleteScoreId){
-    if(confirm('Delete this test score?')){
-      data.scores = data.scores.filter(n=>String(n.id)!==deleteScoreId);
       storeDashboardData(data);
       renderDashboard();
     }
@@ -793,6 +753,12 @@ function openDashboardNotes(text, title){
 }
 
 renderDashboard();
+studyTimerInterval = setInterval(updateStudyTime, 15000);
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden) saveStudyTime();
+  else studyStartedAt = Date.now();
+});
+window.addEventListener('pagehide',saveStudyTime);
 
 
 // Voice assistant: browser speech recognition + Gemini question answering.
