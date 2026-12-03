@@ -1,4 +1,4 @@
-!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -356,10 +356,63 @@ footer{
 .voice-status{color:var(--cyan);font-size:12px;min-height:18px;margin-top:8px}
 @media(max-width:480px){.compact-drop-line{flex-wrap:wrap}.choose-pdf{margin-left:auto}.compact-chat{padding:11px}}
 
+
+/* Professional ChatGPT-inspired workspace */
+:root{--app-bg:#0b0d12;--app-surface:#151922;--app-surface-2:#1b202b;--app-line:rgba(148,163,184,.16);--app-muted:#9aa4b2;--app-text:#eef2f7;--app-accent:#8b7cf6}
+body{background:var(--app-bg);color:var(--app-text);transition:background .3s,color .3s;padding-left:252px}
+body:before{opacity:.07;background-size:42px 42px}
+.app-sidebar{position:fixed;z-index:20;left:0;top:0;bottom:0;width:252px;padding:22px 15px;background:#10131a;border-right:1px solid var(--app-line);display:flex;flex-direction:column;transition:background .3s,border-color .3s}
+.sidebar-brand{display:flex;align-items:center;gap:11px;padding:5px 9px 27px}
+.brand-mark{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,#8b5cf6,#2563eb);font-size:21px;color:white;box-shadow:0 6px 22px #6d48db55}
+.sidebar-brand strong{display:block;font-size:15px;letter-spacing:.1px}.sidebar-brand small{display:block;color:var(--app-muted);font-size:11px;margin-top:3px}
+.sidebar-label{padding:9px 11px;color:#737e8e;font-size:10px;font-weight:800;letter-spacing:1.5px}
+.side-link{width:100%;display:flex;align-items:center;gap:12px;margin:3px 0;padding:12px 13px;border-radius:11px;background:transparent;border:1px solid transparent;box-shadow:none;color:#c5ccd7;text-align:left;font-size:13px;font-weight:650;transition:background .2s,border .2s,transform .2s}
+.side-link span:first-child{width:20px;text-align:center;font-size:17px;color:#a99afc}.side-link:hover{background:#202532;transform:translateX(2px);box-shadow:none}.side-link.active{background:#27223d;border-color:#51417e;color:#fff;box-shadow:inset 3px 0 #9b87ff}
+.sidebar-spacer{flex:1}.sidebar-bottom{display:grid;gap:12px}.sidebar-tip{display:flex;gap:10px;padding:13px 11px;border:1px solid var(--app-line);border-radius:12px;background:#171c26}.sidebar-tip>span{color:#b7a8ff;font-size:19px}.sidebar-tip strong{display:block;font-size:12px}.sidebar-tip small{display:block;color:var(--app-muted);font-size:10px;line-height:1.5;margin-top:4px}
+.theme-toggle{width:100%;display:flex;align-items:center;gap:10px;margin:0;padding:11px 12px;background:transparent;border:1px solid var(--app-line);box-shadow:none;color:var(--app-text);font-size:12px;text-align:left}.theme-toggle:hover{background:#202532;box-shadow:none;transform:none}
+header{padding:34px 20px 20px;margin:0 auto;max-width:1050px;text-align:left}header .logo{margin-bottom:12px}h1{font-size:clamp(28px,4vw,43px);letter-spacing:-1.5px;filter:none}header p{margin:8px 0 0;max-width:700px;font-size:14px}
+main{width:min(1050px,calc(100% - 40px));padding-bottom:60px}.nav-tabs{display:none}
+.panel{background:var(--app-surface);border:1px solid var(--app-line);border-radius:18px;padding:24px;margin:15px 0;box-shadow:0 10px 35px rgba(0,0,0,.12);backdrop-filter:blur(16px);animation:panelIn .45s ease both}
+@keyframes panelIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.panel-title{font-size:17px;letter-spacing:-.2px}.panel-title span{color:#a99afc}
+select,.chat-composer{background:var(--app-surface-2);border-color:var(--app-line);color:var(--app-text)}label{color:#cbd3df}.compact-chat{background:var(--app-surface-2);border-color:var(--app-line)}.voice-question{color:var(--app-text)}.voice-answer{background:rgba(0,0,0,.16);border-color:var(--app-line)}.dash-item{background:var(--app-surface-2);border-color:var(--app-line)}.stat-card{background:var(--app-surface-2);border-color:var(--app-line)}.disclaimer{background:#111722;border-color:var(--app-line);color:#c8c0ff}
+footer{color:var(--app-muted)}
+body.light-mode{--app-bg:#f4f6fb;--app-surface:#fff;--app-surface-2:#f7f8fc;--app-line:rgba(51,65,85,.15);--app-muted:#687386;--app-text:#202938;--panel:rgba(255,255,255,.96);--border:rgba(100,116,139,.2);--text:#202938;--muted:#687386;background:#f4f6fb}
+body.light-mode:before{opacity:.025}
+body.light-mode .app-sidebar{background:#fff;border-color:#e4e8ef}
+body.light-mode .side-link{color:#475569}body.light-mode .side-link:hover{background:#f1f3f8}body.light-mode .side-link.active{background:#eeebff;color:#33266f;border-color:#d9d1ff}
+body.light-mode .sidebar-tip{background:#f7f8fc}body.light-mode .theme-toggle{color:#334155}body.light-mode .theme-toggle:hover{background:#f1f3f8}
+body.light-mode .logo{background:#f0edff;border-color:#d9d1ff;color:#6847c7}
+body.light-mode h1{background:linear-gradient(90deg,#29204f,#7550c7,#147c9c);background-clip:text;-webkit-background-clip:text;color:transparent}
+body.light-mode header p,body.light-mode label,body.light-mode .compact-chat-title{color:#475569}
+body.light-mode select{background:#fff;color:#202938;border-color:#d5dbe5}
+body.light-mode .compact-chat{background:#f8f9fd}
+body.light-mode .chat-composer{background:#fff;border-color:#d7dce6}
+body.light-mode .voice-answer{background:#fff;color:#263244;border-color:#e1e5ed}
+body.light-mode #notes p,body.light-mode #notes li{color:#344054}body.light-mode #notes strong{color:#182230}
+body.light-mode .dash-item{background:#f8f9fc}body.light-mode .stat-card{background:linear-gradient(145deg,#f3f0ff,#effaff)}
+body.light-mode .dash-item h3{color:#5944a2}body.light-mode .disclaimer{background:#fff;color:#5944a2;border-color:#dcd5f8;box-shadow:0 5px 20px #24304412}
+body.light-mode .drop{background:linear-gradient(135deg,#f6f2ff,#effbff);border-color:#c8b8f2}
+body.light-mode .drop strong{color:#253044}body.light-mode .compact-drop-copy small{color:#687386}
+@media(max-width:760px){body{padding-left:0;padding-top:76px}.app-sidebar{right:0;bottom:auto;width:auto;height:66px;padding:7px 10px;flex-direction:row;align-items:center;border-right:0;border-bottom:1px solid var(--app-line)}.sidebar-brand{padding:0 8px;flex:1}.brand-mark{width:34px;height:34px}.sidebar-brand small,.sidebar-label,.sidebar-spacer,.sidebar-tip{display:none}.side-link{width:auto;margin:0;padding:9px 10px;gap:6px;font-size:11px}.side-link span:first-child{font-size:15px;width:auto}.sidebar-bottom{display:block}.theme-toggle{width:auto;padding:9px 10px;gap:6px}.theme-toggle #themeLabel{display:none}header{padding:24px 20px 14px}main{width:calc(100% - 24px)}.panel{padding:18px}}
+@media(max-width:420px){.sidebar-brand strong{font-size:12px}.sidebar-brand{gap:7px;padding-left:2px}.side-link{font-size:10px;padding:8px 7px}.theme-toggle{padding:8px}.panel{border-radius:15px}}
+
 </style>
 </head>
 
 <body>
+
+<aside class="app-sidebar" aria-label="Main sidebar">
+  <div class="sidebar-brand"><div class="brand-mark">✦</div><div><strong>Study Genius</strong><small>AI learning workspace</small></div></div>
+  <div class="sidebar-label">WORKSPACE</div>
+  <button type="button" class="side-link active" id="sideStudy"><span>＋</span><span>New study</span></button>
+  <button type="button" class="side-link" id="sideDashboard"><span>▤</span><span>My library</span></button>
+  <div class="sidebar-spacer"></div>
+  <div class="sidebar-bottom">
+    <div class="sidebar-tip"><span>✧</span><div><strong>Study smarter</strong><small>Turn your textbooks into clear notes.</small></div></div>
+    <button type="button" class="theme-toggle" id="themeToggle" aria-label="Switch color theme"><span id="themeIcon">☀</span><span id="themeLabel">Light mode</span></button>
+  </div>
+</aside>
 
 <header>
   <div class="logo">✦ YOUR AI STUDY COMPANION ✦</div>
@@ -714,12 +767,43 @@ function showDashboard(show){
   dashboardView.hidden = !show;
   studyTab.classList.toggle('active', !show);
   dashboardTab.classList.toggle('active', show);
+  const sideStudyButton = document.getElementById('sideStudy');
+  const sideDashboardButton = document.getElementById('sideDashboard');
+  if(sideStudyButton) sideStudyButton.classList.toggle('active', !show);
+  if(sideDashboardButton) sideDashboardButton.classList.toggle('active', show);
   if(show) renderDashboard();
   else studyStartedAt = Date.now();
 }
 
 studyTab.addEventListener('click',()=>showDashboard(false));
 dashboardTab.addEventListener('click',()=>showDashboard(true));
+const sideStudy = document.getElementById('sideStudy');
+const sideDashboard = document.getElementById('sideDashboard');
+function setWorkspace(showDashboardView){
+  showDashboard(showDashboardView);
+  sideStudy.classList.toggle('active', !showDashboardView);
+  sideDashboard.classList.toggle('active', showDashboardView);
+}
+sideStudy.addEventListener('click',()=>setWorkspace(false));
+sideDashboard.addEventListener('click',()=>setWorkspace(true));
+
+// Remember the selected appearance on this browser.
+const themeToggle = document.getElementById('themeToggle');
+const themeIcon = document.getElementById('themeIcon');
+const themeLabel = document.getElementById('themeLabel');
+function applyTheme(mode){
+  const light = mode === 'light';
+  document.body.classList.toggle('light-mode', light);
+  themeIcon.textContent = light ? '☾' : '☀';
+  themeLabel.textContent = light ? 'Dark mode' : 'Light mode';
+  themeToggle.setAttribute('aria-label', light ? 'Switch to dark mode' : 'Switch to light mode');
+  try{localStorage.setItem('studyGeniusTheme', mode);}catch(e){}
+}
+let savedTheme = 'dark';
+try{savedTheme = localStorage.getItem('studyGeniusTheme') || 'dark';}catch(e){}
+applyTheme(savedTheme);
+themeToggle.addEventListener('click',()=>applyTheme(document.body.classList.contains('light-mode') ? 'dark' : 'light'));
+
 saveNoteButton.addEventListener('click',saveCurrentNotes);
 
 document.getElementById('dashboardView').addEventListener('click',event=>{
@@ -858,7 +942,7 @@ askVoiceQuestionButton.addEventListener('click', async () => {
     voiceStatus.textContent = 'Error: ' + error.message;
   } finally {
     askVoiceQuestionButton.disabled = false;
-    askVoiceQuestionButton.textContent = '✨ Ask Study Genius AI';
+    askVoiceQuestionButton.textContent = '↑';
   }
 });
 
