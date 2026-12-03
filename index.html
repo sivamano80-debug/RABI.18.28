@@ -430,11 +430,6 @@ footer{
           <button type="button" id="askVoiceQuestion" class="send-question" aria-label="Ask Study Genius AI" title="Ask">↑</button>
         </div>
       </div>
-      <div class="voice-controls">
-        <button type="button" id="readAnswer" class="secondary" disabled>🔊 Read aloud</button>
-        <button type="button" id="pauseAnswer" class="secondary" disabled>⏸ Pause / Resume</button>
-        <button type="button" id="stopAnswer" class="secondary" disabled>⏹ Stop</button>
-      </div>
       <div id="voiceStatus" class="voice-status" role="status" aria-live="polite"></div>
       <div id="voiceAnswer" class="voice-answer" aria-live="polite"></div>
     </section>
@@ -806,13 +801,9 @@ const voiceStatus = document.getElementById('voiceStatus');
 const voiceAnswer = document.getElementById('voiceAnswer');
 const startListeningButton = document.getElementById('startListening');
 const askVoiceQuestionButton = document.getElementById('askVoiceQuestion');
-const readAnswerButton = document.getElementById('readAnswer');
-const pauseAnswerButton = document.getElementById('pauseAnswer');
-const stopAnswerButton = document.getElementById('stopAnswer');
 
 const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
 let speechRecognition = null;
-let latestVoiceAnswer = '';
 
 if (SpeechRecognitionAPI) {
   speechRecognition = new SpeechRecognitionAPI();
@@ -851,12 +842,6 @@ startListeningButton.addEventListener('click', () => {
   }
 });
 
-function setSpeechButtons(speaking) {
-  readAnswerButton.disabled = !latestVoiceAnswer;
-  pauseAnswerButton.disabled = !speaking;
-  stopAnswerButton.disabled = !speaking && !window.speechSynthesis.speaking;
-}
-
 askVoiceQuestionButton.addEventListener('click', async () => {
   const question = voiceQuestion.value.trim();
   if (!question) {
@@ -865,7 +850,6 @@ askVoiceQuestionButton.addEventListener('click', async () => {
     return;
   }
 
-  window.speechSynthesis.cancel();
   askVoiceQuestionButton.disabled = true;
   askVoiceQuestionButton.textContent = 'Thinking…';
   voiceAnswer.textContent = '';
@@ -896,14 +880,13 @@ askVoiceQuestionButton.addEventListener('click', async () => {
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || 'The question could not be answered.');
 
-    latestVoiceAnswer = result.answer || '';
-    if (!latestVoiceAnswer) throw new Error('The AI returned an empty answer.');
+    const answerText = result.answer || '';
+    if (!answerText) throw new Error('The AI returned an empty answer.');
 
-    voiceAnswer.innerHTML = mdHtml(latestVoiceAnswer);
+    voiceAnswer.innerHTML = mdHtml(answerText);
     voiceStatus.textContent = files.length
       ? 'Answer ready — based on the selected PDF where relevant.'
       : 'Answer ready — general study explanation.';
-    readAnswerButton.disabled = false;
     voiceAnswer.scrollIntoView({behavior:'smooth', block:'nearest'});
   } catch (error) {
     voiceStatus.textContent = 'Error: ' + error.message;
@@ -912,41 +895,6 @@ askVoiceQuestionButton.addEventListener('click', async () => {
     askVoiceQuestionButton.textContent = '✨ Ask Study Genius AI';
   }
 });
-
-readAnswerButton.addEventListener('click', () => {
-  if (!latestVoiceAnswer) return;
-  window.speechSynthesis.cancel();
-  const plainText = latestVoiceAnswer
-    .replace(/#{1,6}\s/g, '')
-    .replace(/\*\*/g, '')
-    .replace(/[`*_>-]/g, ' ')
-    .replace(/\n+/g, '. ');
-  const utterance = new SpeechSynthesisUtterance(plainText);
-  utterance.lang = 'en-IN';
-  utterance.rate = 0.92;
-  utterance.onstart = () => setSpeechButtons(true);
-  utterance.onend = () => setSpeechButtons(false);
-  utterance.onerror = () => setSpeechButtons(false);
-  window.speechSynthesis.speak(utterance);
-  setSpeechButtons(true);
-});
-
-pauseAnswerButton.addEventListener('click', () => {
-  if (window.speechSynthesis.paused) {
-    window.speechSynthesis.resume();
-    pauseAnswerButton.textContent = '⏸ Pause';
-  } else {
-    window.speechSynthesis.pause();
-    pauseAnswerButton.textContent = '▶ Resume';
-  }
-});
-
-stopAnswerButton.addEventListener('click', () => {
-  window.speechSynthesis.cancel();
-  pauseAnswerButton.textContent = '⏸ Pause';
-  setSpeechButtons(false);
-});
-
 
 go.addEventListener('click',async()=>{
   if(!files.length){
